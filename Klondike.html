@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Çark Solitaire</title>
+<meta name="claude:search" content="Dönen çark kontrolüyle oynanan Klondike iskambil oyunu. Kartları çarkla seçip taşıyabilir veya dokunarak oynayabilirsin. Mobil için tasarlanmış solitaire.">
+<link href="https://fonts.googleapis.com/css2?family=Rye&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)" href="splash.png">
+<meta name="apple-mobile-web-app-title" content="Solitaire">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#dfe3f0;--wheel:#f4f4f6;--txt:#6e6f74;--felt:#27305c;--ink:#1b1d33;--gold:#ffc44d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12142a;--wheel:#e8e8eb;--txt:#6e6f74}}
+:root[data-theme=dark]{--bg:#12142a;--wheel:#e8e8eb;--txt:#6e6f74}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--txt);font:600 14px system-ui,sans-serif}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:8px}
+#box{position:relative;overflow:hidden;border-radius:6px;flex:none;box-shadow:0 0 0 2px #111,0 2px 10px #0004}
+#table{position:absolute;width:320px;height:240px;transform-origin:0 0;background:var(--felt);overflow:hidden;touch-action:none;color:#fff;font-size:11px}
+header{display:flex;justify-content:space-between;padding:3px 7px;background:linear-gradient(#55575b,#1f2124);font-variant-numeric:tabular-nums}
+.c{position:absolute;left:0;top:0;width:40px;height:58px;border-radius:6px;background:var(--cb,#fffdf7);color:var(--ci,#1b1d33);border:0;box-shadow:0 -1px 2px #0004;font:800 var(--fs)/1 var(--ff,system-ui);padding:2px 3px;transition:transform var(--t) ease-out}
+.c i{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-style:normal;font-size:34px}
+.c.r{color:var(--cr,#c92f55)}
+.c.back{background:var(--back);font-size:0}
+.c u{position:absolute;width:14px;text-align:center;text-decoration:none;font:14px/14px system-ui}
+.c b{font:400 1.45em/0 system-ui;vertical-align:-1px;margin-left:1px}
+.c.back>*{display:none}
+.c.f{animation:flip var(--t)}
+@keyframes flip{from{opacity:0}}
+.c.slot:not(.cur){box-shadow:none}
+.c.slot{background:none;border:2px dashed #fff6;color:#fff8;display:grid;place-items:center}
+.c.cur,.c.cur.held{box-shadow:0 0 0 2px var(--gold)}
+.c.held{box-shadow:0 5px 8px #0008}
+.c.fly{pointer-events:none}
+.c.no{animation:no .3s}@keyframes no{25%{translate:-3px}75%{translate:3px}}
+#hand{position:absolute;left:0;top:0;font-size:22px;z-index:200;pointer-events:none;transition:transform var(--t);filter:grayscale(1) brightness(1.9) drop-shadow(0 1px 2px #000c)}
+/* 3. Nesil iPod Nano Click Wheel */
+#wheel{width:var(--s,243px);height:var(--s,243px);flex:none;border-radius:50%;background:radial-gradient(circle at 50% 48%,var(--wheel) 65%,#e2e3e6 100%);color:var(--txt);position:relative;touch-action:none;box-shadow:inset 0 1px 3px #0002,0 1px 2px #fff,0 3px 10px #0002;border:1px solid #d0d1d5}
+#wheel .wl{position:absolute;pointer-events:none;display:flex;align-items:center;justify-content:center;color:currentColor;opacity:.88}
+#wheel .t{top:10%;left:0;right:0;font:700 calc(var(--s,243px) * .062)/1 Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:.1em}
+#wheel .b{bottom:10%;left:0;right:0}
+#wheel .l{left:9%;top:50%;transform:translateY(-50%)}
+#wheel .rt{right:9%;top:50%;transform:translateY(-50%)}
+#wheel .wl svg{width:calc(var(--s,243px) * .095);height:calc(var(--s,243px) * .065);display:block;fill:currentColor}
+#wheel .b svg{width:calc(var(--s,243px) * .11)}
+#hap{position:absolute;inset:32%;border-radius:50%;overflow:hidden}#hap input{opacity:0}
+#ok{position:absolute;inset:32%;border-radius:50%;border:1px solid #c9cacf;background:linear-gradient(160deg,#e4e5e8,#d5d6da);box-shadow:inset 0 1px 2px #fffc,0 1px 2px #0002;color:var(--txt);font:inherit}
+#menu{position:absolute;inset:0;background:var(--felt);display:none;z-index:999;overflow:auto;padding:4px;touch-action:pan-y}
+#menu div{padding:5px 9px;border-radius:4px;display:flex;justify-content:space-between;font-size:12px}
+#menu div.on{background:linear-gradient(#5fb0f2,#2c7bd4);color:#fff}
+@media(orientation:landscape){#app{flex-direction:row;gap:18px}}
+header{display:grid!important;grid-template-columns:60px 1fr 1fr 60px;white-space:nowrap}#mv,#dk{text-align:center}#mn{text-align:right}
+#info{position:absolute;bottom:4px;left:0;right:0;text-align:center;z-index:210;pointer-events:none;text-shadow:0 1px 3px #000}
+#table[data-th="1"]{--cb:radial-gradient(#f3e2b8,#d9bc84);--ci:#2e1c0e;--cr:#8c2a14;--ff:Rye,Georgia,serif}
+#table[data-th="2"]{--cb:#171a2b;--ci:#e8ecff;--cr:#ff6b81}
+#table[data-th="3"]{--cb:#fdeef4;--ci:#4a4e8f;--cr:#d9638c;--ff:ui-rounded,system-ui}
+#table[data-th="4"]{--cb:#05060a;--ci:#3df5e0;--cr:#ff4fd8;--ff:ui-monospace,monospace}
+#table[data-th="5"]{--cb:#e9dcc0;--ci:#22303c;--cr:#9b3b30;--ff:Georgia,serif}
+#table[data-th="6"]{--cb:#c4cfa1;--ci:#1f2a14;--cr:#5a3410;--ff:ui-monospace,monospace}
+#table[data-th="7"]{--cb:linear-gradient(#e6fbff,#a9ddea);--ci:#06384a;--cr:#c4493a}
+#table[data-th="8"]{--cb:linear-gradient(160deg,#fff7f9,#ffc9da);--ci:#4b2a3a;--cr:#c2185b;--ff:Georgia,serif}
+#table[data-th="9"]{--cb:linear-gradient(135deg,#fff0b0,#d9a62e);--ci:#241a02;--cr:#8b0f1a;--ff:Georgia,serif}
+#table[data-th="10"]{--cb:#f4f4f1;--ci:#000;--cr:#777;--ff:'Courier New',monospace}
+#table[data-th="11"]{--cb:#1f3b2a;--ci:#f1ead2;--cr:#ffab5e;--ff:Georgia,serif}
+#hand{will-change:transform}
+#table{-webkit-text-size-adjust:none;text-size-adjust:none}
+#table[data-th="12"]{--cb:linear-gradient(160deg,#2b1b52,#0b0d24);--ci:#f4eaff;--cr:#ff8fcf}
+#table[data-th="13"]{--cb:linear-gradient(#f6ead9,#dcc0a0);--ci:#3b2416;--cr:#a4461f;--ff:Georgia,serif}
+#table[data-th="14"]{--cb:linear-gradient(135deg,#ffffff,#cfe8ff);--ci:#14406e;--cr:#d33f6a}
+#table[data-th="15"]{--cb:linear-gradient(#ffd9de 70%,#c9efb5);--ci:#14532d;--cr:#c81e3a;--ff:ui-rounded,system-ui}
+#table[data-th="16"]{--cb:#e3edd0;--ci:#2f4a22;--cr:#a5522d;--ff:Georgia,serif}
+#table[data-th="17"]{--cb:linear-gradient(150deg,#ffe66d,#ff9f68);--ci:#231942;--cr:#c2006b;--ff:ui-monospace,monospace}
+#dot{display:none;position:absolute;left:calc(50% - 5px);top:calc(50% - 5px);width:10px;height:10px;border-radius:50%;background:var(--txt);opacity:0;pointer-events:none}
+
+/* Sadece iPod Cihaz Gövdeleri — Gerçek Milimetrik Oranlar */
+#app:not([data-s="0"])[data-s]{
+  flex:none;
+  margin:auto;
+  height:auto;
+  background:var(--sh);
+  border:1px solid rgba(0,0,0,.28);
+  box-shadow:
+    inset 0 2px 3px rgba(255,255,255,.65),
+    inset 0 -3px 6px rgba(0,0,0,.25),
+    inset 3px 0 6px rgba(255,255,255,.25),
+    inset -3px 0 6px rgba(0,0,0,.18),
+    0 16px 38px rgba(0,0,0,.42),
+    0 2px 6px rgba(0,0,0,.25);
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+}
+#app:not([data-s="0"])[data-s]::after{
+  display:none;
+}
+/* 1: iPod Nano 3. Nesil (52.3mm x 69.8mm, oran 1 : 1.335) */
+#app[data-s="1"]{
+  width:var(--dev-w, 314px);
+  height:var(--dev-h, 419px);
+  border-radius:calc(var(--dev-w, 314px) * 0.088);
+  padding-top:calc(var(--dev-h, 419px) * 0.062);
+  gap:calc(var(--dev-h, 419px) * 0.055);
+}
+#app[data-s="1"] #box{
+  border-radius:3px;
+  box-shadow:0 0 0 2px #0f0f11,0 1px 0 rgba(255,255,255,.55),inset 0 1px 3px rgba(0,0,0,.6);
+}
+/* 2: iPod Classic (61.8mm x 103.5mm, oran 1 : 1.675) */
+#app[data-s="2"]{
+  width:var(--dev-w, 300px);
+  height:var(--dev-h, 502px);
+  border-radius:calc(var(--dev-w, 300px) * 0.075);
+  padding-top:calc(var(--dev-h, 502px) * 0.058);
+  gap:calc(var(--dev-h, 502px) * 0.072);
+}
+#app[data-s="2"] #box{
+  border-radius:2px;
+  box-shadow:0 0 0 2.5px #111214,0 1px 0 rgba(255,255,255,.45);
+}
+/* 3: iPod Mini (50.8mm x 91.4mm, oran 1 : 1.80) */
+#app[data-s="3"]{
+  width:var(--dev-w, 270px);
+  height:var(--dev-h, 486px);
+  border-radius:calc(var(--dev-w, 270px) * 0.19) / calc(var(--dev-h, 486px) * 0.045);
+  padding-top:calc(var(--dev-h, 486px) * 0.068);
+  gap:calc(var(--dev-h, 486px) * 0.088);
+}
+#app[data-s="3"] #box{
+  border-radius:3px;
+  box-shadow:0 0 0 3px #1c1d20,0 1px 0 rgba(255,255,255,.4),inset 0 2px 5px rgba(0,0,0,.6);
+}
+/* Ekran kapalıyken (shell=0) tam ekran yerleşim */
+#app[data-s="0"]{
+  width:100%;
+  height:100%;
+  justify-content:center;
+  gap:14px;
+}
+@media(orientation:landscape){
+  #app[data-s="0"]{flex-direction:row;gap:20px}
+}
+#wheel{overflow:hidden}
+#buzz{-webkit-appearance:none;appearance:none;position:absolute;left:50%;top:50%;width:340px;height:340px;margin:0;transform:translate(-50%,-50%);opacity:0}
+#table .c.slot{font-size:19px}
+#table .c.slot:is([data-i="2"],[data-i="3"],[data-i="4"],[data-i="5"]){font-size:27px}
+html,body{overscroll-behavior:none}
+body{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);height:auto;display:flex;align-items:center;justify-content:center}
+#menu{overscroll-behavior:contain}
+/* Gerçek iPod Nano LCD Cam Yansıma + Subpixel Izgara */
+#box[data-px="1"]::after{z-index:1002;content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(125deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 38%,rgba(255,255,255,0) 40%),repeating-linear-gradient(0deg,rgba(0,0,0,.09) 0px,rgba(0,0,0,.09) 1px,transparent 1px,transparent 2px);box-shadow:inset 0 0 12px #0006,inset 0 1px 0 rgba(255,255,255,.35)}
+</style></head><body>
+<div id="app">
+<div id="box"><div id="table"><header><span id="time"></span><span id="mv"></span><span id="dk"></span><span id="mn"></span></header><div id="info"></div><span id="hand">👆</span><div id="menu"></div></div></div>
+<div id="wheel" aria-label="Kontrol çarkı">
+  <span class="wl t">MENU</span>
+  <span class="wl l" aria-hidden="true"><svg viewBox="0 0 28 16"><rect x="1" y="2" width="2.6" height="12"/><polygon points="14.5,2 4.2,8 14.5,14"/><polygon points="26,2 15.7,8 26,14"/></svg></span>
+  <span class="wl rt" aria-hidden="true"><svg viewBox="0 0 28 16"><polygon points="2,2 12.3,8 2,14"/><polygon points="13.5,2 23.8,8 13.5,14"/><rect x="24.4" y="2" width="2.6" height="12"/></svg></span>
+  <span class="wl b" aria-hidden="true"><svg viewBox="0 0 32 16"><polygon points="4,2 16,8 4,14"/><rect x="19.5" y="2" width="3.2" height="12"/><rect x="25.2" y="2" width="3.2" height="12"/></svg></span>
+  <i id="dot"></i><input type="checkbox" switch id="buzz" tabindex="-1" aria-hidden="true"><button id="ok" aria-label="Seç"></button><label id="hap"><input type="checkbox" switch></label>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id),T=$('table'),M=$('menu');
+const S='♠♥♣♦',R=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+let g,hist=[],cur=0,held=null,mOpen=false,mi=0,msg='';
+const red=c=>c.s%2==1;
+let cf={draw:1,sfx:1,music:0,vol:2,vib:1,speed:1,rot:2,prev:1,auto:0,time:1,big:0,px:0,th:0,bg:0,wc:0,okc:0,shell:0,shc:0,won:0,played:0,money:0,back:0,felt:0,hand:1};
+try{Object.assign(cf,JSON.parse(localStorage.getItem('cark-ayar')))}catch(e){}
+const BACKS=['repeating-radial-gradient(#7a4bd1 0 3px,#5a32a8 3px 6px)','repeating-linear-gradient(45deg,#c92f55 0 4px,#8d1f3c 4px 8px)','repeating-conic-gradient(#137a7f 0 25%,#0d5a63 0 50%) 0 0/10px 10px','repeating-linear-gradient(45deg,#6b3f1f 0 3px,#4d2b12 3px 6px)','radial-gradient(#fff 1px,#0000 1.5px) 0 0/9px 9px #171a2b','linear-gradient(135deg,#ffb36b,#d9638c,#5a32a8)','repeating-linear-gradient(0deg,#0000 0 6px,#fff3 6px 8px),repeating-linear-gradient(90deg,#1d3a7a 0 6px,#3b62b8 6px 8px)','repeating-linear-gradient(60deg,#0f7a53 0 5px,#0a5238 5px 10px)','repeating-linear-gradient(45deg,#0000 0 7px,#e6b84a 7px 8px),repeating-linear-gradient(-45deg,#161616 0 7px,#e6b84a 7px 8px)','repeating-radial-gradient(circle at 50% 100%,#1c7fa6 0 4px,#bdeaf2 4px 6px,#0d4f73 6px 10px)','radial-gradient(#fff 2.5px,#0000 3px) 0 0/12px 12px #e0558f','repeating-conic-gradient(#111 0 25%,#c62b2b 0 50%) 0 0/13px 13px','repeating-conic-gradient(from 0deg at 50% 50%,#ffb000 0 10deg,#d9480f 10deg 20deg)','radial-gradient(circle at 30% 25%,#4a4f66,#07080d 70%)','repeating-linear-gradient(90deg,#ff5d5d 0 7px,#ffd166 7px 14px,#06d6a0 14px 21px,#118ab2 21px 28px)','radial-gradient(circle,#0000 4px,#9be15d 4px 5px,#0000 5px) 0 0/13px 13px #24451c'],FELTS=['#27305c','#155c43','#5b2440','#22242b','repeating-linear-gradient(90deg,#6e4524 0 38px,#543218 38px 40px)','#2f6f9f','#b5774a','radial-gradient(#0000 40%,#0005),repeating-conic-gradient(#ffffff0a 0 25%,#0000 0 50%) 0 0/4px 4px,#4f7f2a'];
+const IPOD_COLORS=[
+  ['Gümüş','linear-gradient(160deg,#e4e5e8,#c9cbcf 55%,#b8babf)'],
+  ['Siyah','linear-gradient(160deg,#3a3c42,#1f2024 55%,#141518)'],
+  ['Kırmızı','linear-gradient(160deg,#c93340,#9c1925 55%,#7a1019)'],
+  ['Mavi','linear-gradient(160deg,#6bb4e8,#3b86c4 55%,#2b6aa0)'],
+  ['Yeşil','linear-gradient(160deg,#9bd48e,#68a85b 55%,#4e8a42)'],
+  ['Pembe','linear-gradient(160deg,#f5a9c4,#d66e93 55%,#b84f75)'],
+  ['Altın','linear-gradient(160deg,#e8d6a8,#c4ab72 55%,#a68b52)'],
+  ['Buz Mavisi','linear-gradient(160deg,#b8dce6,#80b6c7 55%,#6298aa)']
+];
+let ac,out,buf={},mus=null,mt=null,beat=0,db,slot;
+function audio(){try{if(!ac){ac=new AudioContext();out=ac.createGain();out.connect(ac.destination);load()}if(ac.state!='running')ac.resume();out.gain.value=[.3,.6,1][cf.vol]}catch(e){}return ac}
+function tone(f,d,at=0,v=.12,type='triangle'){const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(out);o.start(t);o.stop(t+d)}
+function play(b,loop){const s=ac.createBufferSource();s.buffer=b;s.loop=!!loop;s.connect(out);s.start();return s}
+const FX={tick:[[2200,.012],[170,.04,0,.3,'sine']],pick:[[520,.07],[780,.09,.04]],move:[[390,.08],[260,.12,.03]],flip:[[900,.04],[1200,.05,.03]],error:[[160,.18]],win:[523,659,784,1047,784,1047].map((f,i)=>[f,.3,i*.13])};
+const VIB={tick:5,pick:15,move:25,flip:12,error:[40,40,40],win:[60,40,60,40,150]};
+function fx(n){if(cf.vib)navigator.vibrate?.(VIB[n]);if(!cf.sfx||!audio())return;buf[n]?play(buf[n]):FX[n].forEach(x=>tone(...x))}
+function music(){clearInterval(mt);mt=null;try{mus?.stop()}catch(e){}mus=null;if(!cf.music||document.hidden||!audio())return;
+ if(buf.music){mus=play(buf.music,1);return}
+ const mel=[392,0,494,587,0,494,440,0,330,0,440,523,0,440,392,294],bas=[98,110,87,73];
+ mt=setInterval(()=>{const i=beat++%16;if(mel[i])tone(mel[i],.7,0,.05,'sine');if(i%4==0)tone(bas[i/4],1.3,0,.08)},340)}
+const tx=(m,f)=>db&&f(db.transaction('s',m).objectStore('s'));
+function load(){for(const n of ['tick','pick','move','flip','error','win','music'])tx('readonly',s=>{s.get(n).onsuccess=async e=>{if(e.target.result)try{buf[n]=await ac.decodeAudioData(e.target.result.slice(0));if(n=='music')music()}catch(x){}}})}
+try{const q=indexedDB.open('cark',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{db=q.result;if(ac)load()}}catch(e){}
+const file=document.createElement('input');file.type='file';file.accept='audio/*,.mp3,.wav,.m4a';
+file.onchange=async()=>{const f=file.files[0];if(!f||!audio())return;try{const d=await f.arrayBuffer();buf[slot]=await ac.decodeAudioData(d.slice(0));tx('readwrite',s=>s.put(d,slot));msg='Ses eklendi';if(slot=='music'){cf.music=1;music()}}catch(e){msg='Dosya açılamadı'}file.value='';drawMenu()};
+const TONES=[['Otomatik','',''],['Beyaz','#f4f4f6','#6e6f74'],['Siyah','#181a1f','#e2e3e6'],['Gri','#9aa0ab','#111318'],['Kırmızı','#b8283f','#ffffff'],['Turuncu','#e8772e','#111318'],['Sarı','#e8c62e','#111318'],['Yeşil','#22805a','#ffffff'],['Mavi','#2a62bd','#ffffff'],['Mor','#6b3fbf','#ffffff'],['Pembe','#ee8fb8','#111318']],TONE_N=TONES.map(t=>t[0]);
+function paint(){const w=TONES[cf.wc],o=TONES[cf.okc],ws=$('wheel').style,os=$('ok').style;document.body&&(document.body.style.background=cf.shell?'':TONES[cf.bg][1]);ws.background=w[1];ws.color=w[2];os.background=o[1];os.color=o[2]}
+function apply(){paint();$('box').dataset.px=cf.px;$('buzz').style.display=cf.vib?'':'none';const ap=document.querySelector?.('#app');if(ap){ap.dataset.s=cf.shell;ap.style.setProperty('--sh',IPOD_COLORS[cf.shc]?.[1]||IPOD_COLORS[0][1]);fit()}$('table').dataset.th=cf.th;$('hap').style.display=cf.vib?'':'none';const s=document.documentElement.style;s.setProperty('--t',[.22,.1,.01][cf.speed]+'s');s.setProperty('--back',BACKS[cf.back]);s.setProperty('--felt',FELTS[cf.felt]);s.setProperty('--fs',cf.big?'16px':'14px');try{localStorage.setItem('cark-ayar',JSON.stringify(cf))}catch(e){}}
+function deal(draw){
+ cf.played++;cf.money-=52;apply();
+ const d=[];for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r,u:0});
+ for(let i=51;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+ const p=Array.from({length:13},()=>[]);
+ for(let i=0;i<7;i++){for(let k=0;k<=i;k++)p[6+i].push(d.pop());p[6+i][i].u=1}
+ p[0]=d;g={p,draw,moves:0,sec:0};hist=[];held=null;cur=0;msg='';
+}
+/* 0 deste, 1 açılan, 2-5 temel, 6-12 sütun */
+function spots(){
+ const a=[];
+ g.p.forEach((p,i)=>{
+  const top=Math.max(p.length-1,0);
+  if(held){if(i==held[0])a.push([i,held[1]]);else if(i>1)a.push([i,top])}
+  else if(i<6){if(p.length||(i==0&&g.p[1].length))a.push([i,top])}
+  else p.forEach((c,k)=>{if(c.u)a.push([i,k])});
+ });return a;
+}
+function go(i,k){const sp=spots();let n=sp.findIndex(s=>s[0]==i&&s[1]==k);if(n<0)n=sp.map(s=>s[0]).lastIndexOf(i);if(n<0)n=sp.findIndex(s=>s[0]>i);cur=Math.max(n,0)}
+function can(from,k,to){
+ const c=g.p[from][k],d=g.p[to],t=d[d.length-1];
+ if(!c||!c.u||from==to||to<2)return false;
+ if(to<6)return k==g.p[from].length-1&&(t?t.s==c.s&&c.r==t.r+1:c.r==0&&c.s==5-to);
+ return t?t.u&&red(t)!=red(c)&&c.r==t.r-1:c.r==12;
+}
+const found=()=>[2,3,4,5].reduce((a,i)=>a+g.p[i].length,0);
+const snap=()=>{hist.push(JSON.stringify(g));if(hist.length>200)hist.shift()};
+function move(from,k,to){
+ snap();const f0=found();g.p[to].push(...g.p[from].splice(k));cf.money+=5*(found()-f0);apply();
+ const t=g.p[from][g.p[from].length-1];if(from>5&&t)t.u=1;
+ g.moves++;held=null;if(cf.auto)setTimeout(autoF,300);fx(t&&from>5?'flip':'move');
+ if([2,3,4,5].every(i=>g.p[i].length==13)){msg='Kazandın!';cf.won++;apply();fx('win');setTimeout(openMenu,900)}
+}
+function act(i,k,tap){
+ msg='';
+ if(i==0){
+  held=null;const[s,w]=g.p;if(!s.length&&!w.length)return;
+  snap();g.moves++;fx('flip');
+  if(s.length){for(let n=0;n<g.draw&&s.length;n++){const c=s.pop();c.u=1;w.push(c)}}
+  else while(w.length){const c=w.pop();c.u=0;s.push(c)}
+  go(0,0);
+ }else if(held){
+  const[f,s]=held;
+  if(i==f){const d=spots()[cur][0];held=null;if(tap&&can(f,s,d))move(f,s,d);go(f,s)}
+  else if(can(f,s,i)){move(f,s,i);go(f,s)}
+  else if(tap&&g.p[i][k]?.u&&targets(i,k).length){held=null;choose(i,k)}
+  else{bad=[f,s];fx('error')}
+ }else choose(i,k);
+}
+let bad=null;
+const toSpot=t=>spots().map(s=>s[0]).lastIndexOf(t);
+function pointless(f,k,t){
+ const p=g.p[f];if(f<6||t<6||!k||!p[k-1].u||!can2(p[k-1],p[k]))return false;
+ return ![2,3,4,5].some(x=>{const d=g.p[x],c=p[k-1],y=d[d.length-1];return y?y.s==c.s&&c.r==y.r+1:c.r==0&&c.s==5-x});
+}
+function targets(f,k){const a=[];for(let t=2;t<13;t++)if(can(f,k,t)&&!(f>5&&t>5&&k==0&&!g.p[t].length)&&!(f<6&&f>1&&t<6)&&!pointless(f,k,t))a.push(t);return a.sort((x,y)=>(y<6)-(x<6)||!!g.p[y].length-!!g.p[x].length)}
+function choose(i,k){
+ const t=g.p[i][k]?.u?targets(i,k):[];
+ if(!t.length){bad=[i,k];fx('error');return}
+ if(!cf.prev){move(i,k,t[0]);return go(i,k)}
+ held=[i,k];go(t[0],Math.max(g.p[t[0]].length-1,0));fx('pick');
+}
+function autoF(){
+ if(held||mOpen)return;
+ for(const f of [1,6,7,8,9,10,11,12]){const k=g.p[f].length-1,t=[2,3,4,5].find(t=>can(f,k,t));if(k>=0&&t){const at=spots()[cur];move(f,k,t);go(...at);render();return}}
+}
+function hint(){
+ for(const[i,k]of spots()){
+  if(i==0||!g.p[i][k])continue;
+  if(i>1&&i<6)continue;
+  for(let t=2;t<13;t++){
+   if(!can(i,k,t))continue;
+   if(t>5&&i>5&&k==0&&g.p[i][0].r==12)continue;
+   if(t>5&&i>5&&k>0&&g.p[i][k-1].u&&can2(g.p[i][k-1],g.p[i][k]))continue;
+   held=[i,k];go(t,Math.max(g.p[t].length-1,0));msg='Orta tuşa bas';return;
+  }
+ }
+ msg=g.p[0].length||g.p[1].length?'Desteden kart aç':'Hamle kalmadı';held=null;cur=0;
+}
+const can2=(a,b)=>red(a)!=red(b)&&a.r==b.r+1;
+const F=[[0,0],[2,0],[0,1],[2,1]],SIX=[...F,[0,.5],[2,.5]],SIDE=[0,1/3,2/3,1].flatMap(y=>[[0,y],[2,y]]);
+const PIPS={2:[[0,0],[2,1]],3:[[0,0],[1,.5],[2,1]],4:F,5:[...F,[1,.5]],6:SIX,7:[...SIX,[1,.25]],8:[...SIX,[1,.25],[1,.75]],9:[...SIDE,[1,.5]],10:[...SIDE,[1,1/6],[1,5/6]]};
+const body=(r,s)=>PIPS[r+1]?PIPS[r+1].map(([x,y])=>`<u style="left:${2+x*11}px;top:${r==1||r==3?19+y*17:r<6?16+y*23:17+y*25}px;font-size:${r<4?16:r<8?15:12}px">${s}</u>`).join(''):`<i>${s}</i>`;
+const els={};let slots=[];
+function render(){
+ const sp=spots();cur=(cur%sp.length+sp.length)%sp.length;const at=sp[cur],W=40,H=52,X=n=>5+n*45;
+ slots.forEach(e=>e.remove());slots=[];
+ let hand=[0,0],base=null;const fly=held&&at[0]!=held[0];
+ const node=(cls,i,k)=>{const e=document.createElement('div');e.dataset.i=i;e.dataset.k=k;T.appendChild(e);return e};
+ const place=(c,i,k,x,y,z)=>{
+  const id=c.s*13+c.r;let e=els[id];
+  if(!e){e=els[id]=node('',i,k);const s=S[c.s]+'\uFE0E';e.innerHTML=`${R[c.r]}<b>${s}</b>`+body(c.r,s);e.style.transform=`translate(5px,22px)`;e.offsetWidth}
+  const flip=e.u===0&&c.u;e.u=c.u;e.dataset.i=i;e.dataset.k=k;
+  const h=held&&held[0]==i&&(i>5?k>=held[1]:k==held[1]);
+  if(bad){e.classList.remove('no');e.offsetWidth}
+  e.className='c'+(!c.u?' back':red(c)?' r':'')+((held?h:at[0]==i&&(i>5?k>=at[1]:k==at[1]))?' cur':'')+(h?' held':'')+(flip?' f':'')+(bad&&bad[0]==i&&(i>5?k>=bad[1]:k==bad[1])?' no':'');
+  if(h){z+=100;if(fly&&base){x=base[0];y=base[1]+(k-held[1])*16;e.className+=' fly'}else y-=4}
+  e.style.transform=`translate(${x}px,${y}px)`;e.style.zIndex=z;
+ };
+ const slotAt=(i,k,x,y,label)=>{const e=node('',i,k);e.className='c slot'+(at[0]==i&&at[1]==k?' cur':'');e.textContent=label;e.style.transform=`translate(${x}px,${y}px)`;slots.push(e)};
+ const layout=p=>{const need=p.slice(0,-1).reduce((a,c)=>a+(c.u?17:5),0),f=Math.min(1,94/(need||1));let y=86;return p.map(c=>{const r=y;y+=(c.u?17:5)*f;return r})};
+ const where=(i,k)=>i<6?[X(i<2?i:i+1)+(i==1&&g.draw==3?Math.max(0,Math.min(g.p[1].length,3)-1)*13:0),22]:[X(i-6),layout(g.p[i])[k]||86];
+ hand=where(...at);if(fly){const i=at[0];base=[hand[0],hand[1]+(i<6?12:g.p[i].length?17:0)];hand=base}
+ g.p.forEach((p,i)=>{
+  if(i<6||!p.length)slotAt(i,0,...where(i,0),i==0?'↻':i==1?'':i<6?S[5-i]+'\uFE0E':'K');
+  const ys=i>5?layout(p):null;
+  p.forEach((c,k)=>place(c,i,k,i==1?X(1)+(g.draw==3?Math.max(0,k-Math.max(0,p.length-3))*13:0):where(i,0)[0],i>5?ys[k]:22,k+1));
+ });
+ bad=null;const hd=$('hand');hd.style.display=cf.hand?'':'none';hd.style.transform=`translate(${hand[0]+22}px,${hand[1]+(held?44:34)}px)`;
+ $('info').textContent=msg;$('mv').textContent='Hamle '+g.moves;$('dk').textContent='Deste '+g.p[0].length;$('mn').textContent=(cf.money<0?'-$':'$')+Math.abs(cf.money);
+ clock();save();
+}
+const clock=()=>$('time').textContent=!cf.time?'':(g.sec/60|0)+':'+String(g.sec%60).padStart(2,'0');
+const save=()=>{try{localStorage.setItem('cark',JSON.stringify(g))}catch(e){}};
+const yn=['Kapalı','Açık'];
+const opt=(label,key,names,after)=>[label,names[cf[key]]??cf[key],()=>{cf[key]=(cf[key]+1)%names.length;apply();after?.()},1];
+function items(){return[
+ ['Devam et','',()=>{}],
+ ['Geri al','',()=>{if(hist.length){const s=g.sec,f0=found();g=JSON.parse(hist.pop());g.sec=s;held=null;cf.money+=5*(found()-f0);apply()}}],
+ ['Yeni oyun','',()=>{deal(cf.draw);fx('flip')}],
+ ['Kart çekme',cf.draw+' kart',()=>{cf.draw=g.draw=cf.draw==1?3:1;held=null;apply()},1],
+ opt('Ses efektleri','sfx',yn),opt('Müzik','music',yn,music),opt('Ses seviyesi','vol',['Az','Orta','Yüksek'],audio),
+ opt('Titreşim','vib',yn,()=>fx('move')),opt('Animasyon','speed',['Yavaş','Normal','Yok']),opt('Çark hassasiyeti','rot',['En yavaş','Çok yavaş','Yavaş','Orta','Hızlı']),
+ opt('Hamle önizleme','prev',yn),opt('Otomatik temele gönder','auto',yn),opt('Süre','time',yn),opt('Kart yazısı','big',['Normal','Büyük']),
+ ['İstatistik (kazanılan/oynanan)',cf.won+'/'+cf.played,()=>{},1],['İstatistiği sıfırla','',()=>{cf.won=cf.played=0;apply()},1],
+ opt('Piksel LCD modu','px',yn),
+ opt('Arka plan rengi (gövde kapalı)','bg',TONE_N),opt('Çark rengi','wc',TONE_N),opt('Orta tuş rengi','okc',TONE_N),
+ opt('Cihaz gövdesi','shell',['Kapalı','iPod Nano 3. Nesil','iPod Classic','iPod Mini']),
+ opt('Gövde rengi','shc',IPOD_COLORS.map(c=>c[0])),
+ opt('Kart teması','th',['Klasik','Western','Gece','Pastel','Neon','Eski usul','Retro konsol','Okyanus','Sakura','Altın','Siyah beyaz','Orman','Uzay','Kahve','Buz','Karpuz','Matcha','Seksenler'],()=>{const x=[[0,0],[3,4],[4,3],[5,5],[4,3],[1,1],[2,1],[2,5],[5,2],[3,2],[4,3],[3,1],[10,3],[3,4],[4,5],[10,1],[15,1],[11,2]][cf.th];cf.back=x[0];cf.felt=x[1];apply()}),
+ opt('Kart arkası','back',['Mor','Kırmızı','Turkuaz','Deri','Yıldız','Gün batımı','Mavi ekose','Zümrüt çizgi','Altın kafes','Dalga','Pembe puantiye','Dama','Güneş ışını','Gece siyahı','Gökkuşağı','Halkalar']),opt('Masa','felt',['Lacivert','Yeşil','Bordo','Siyah','Ahşap','Gök mavisi','Çöl','Çuha yeşili']),opt('El imleci','hand',yn),
+ ...[['tick','çark'],['pick','seçme'],['move','taşıma'],['flip','çevirme'],['error','hata'],['win','kazanma'],['music','müzik']].map(([n,t])=>['Dosyadan '+t+' sesi',buf[n]?'✓':'',()=>{slot=n;file.click()},1]),
+ ['Kendi seslerimi sil','',()=>{buf={};tx('readwrite',s=>s.clear());music()},1]
+]}
+function drawMenu(){M.style.display=mOpen?'block':'none';M.innerHTML=(msg?`<div>${msg}</div>`:'')+items().map((x,n)=>`<div data-m="${n}" class="${n==mi?'on':''}"><b>${x[0]}</b><b>${x[1]}</b></div>`).join('');const e=M.querySelector('.on');if(e)M.scrollTop=Math.max(0,e.offsetTop-100)}
+function openMenu(){mOpen=true;mi=msg?2:0;drawMenu()}
+function pick(n){const x=items()[n];msg='';fx('pick');if(!x[3])mOpen=false;x[2]();drawMenu();render()}
+function step(d){if(mOpen){const n=items().length;mi=(mi+d+n)%n;drawMenu()}else{cur+=d;msg='';render()}fx('tick')}
+function press(b){
+ if(held&&!mOpen){if(b=='menu'){const[f,s]=held;held=null;go(f,s);return render()}}
+ if(b=='menu'){mOpen?(mOpen=false,drawMenu()):openMenu();return}
+ if(b=='ok'){if(mOpen)return pick(mi);act(...spots()[cur])}
+ else if(mOpen)return step(b=='left'?-1:1);
+ else if(b=='hint')hint();
+ else{
+  const d=b=='left'?-1:1,sp=spots(),i=sp[cur][0];let n=cur;
+  do n=(n+d+sp.length)%sp.length;while(sp[n][0]==i);
+  cur=sp.map(s=>s[0]).lastIndexOf(sp[n][0]);
+ }
+ render();
+}
+const W=$('wheel');let drag=null;
+const pos=e=>{const r=W.getBoundingClientRect();return[e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2]};
+let side=1,lastFlip=0,t0=0,pend=0;
+const buzzAt=(x,y)=>{const b=$('buzz').style,m=W.clientWidth/2,a=Math.atan2(y,x)+Math.PI/2;b.left=m+x-Math.cos(a)*side*40+'px';b.top=m+y-Math.sin(a)*side*40+'px';b.width='600px';b.height='12px';b.transform=`translate(-50%,-50%) rotate(${a}rad)`};
+const freshBuzz=()=>{if(drag)return;const o=$('buzz'),n=o.cloneNode();n.checked=false;n.removeAttribute('style');n.style.display=cf.vib?'':'none';o.replaceWith(n)};
+const buzzHome=()=>setTimeout(freshBuzz,60);
+function down(e,p){if(e.target.id=='ok'||e.target.closest('#hap'))return;const[x,y]=pos(p);side=-1;pend=0;t0=Date.now();buzzAt(x,y);drag={a:Math.atan2(y,x),acc:0,total:0,x,y}}
+function move2(e){let flip=0;
+ if(!drag)return;const[x,y]=pos(e),a=Math.atan2(y,x);let d=a-drag.a;
+ if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;
+ drag.a=a;const q=$('dot').style,rr=W.clientWidth*.33;q.opacity=.6;q.transform=`translate(${Math.cos(a)*rr}px,${Math.sin(a)*rr}px)`;drag.acc+=d;drag.total+=Math.abs(d);
+ while(Math.abs(drag.acc)>[1.6,1.1,.75,.45,.28][cf.rot]){const s=Math.sign(drag.acc);drag.acc-=s*[1.6,1.1,.75,.45,.28][cf.rot];flip=1;step(s)}
+ pend=pend||flip;const ready=Date.now()-t0>220;
+ if(pend&&ready&&Date.now()-lastFlip>70){side=-side;lastFlip=Date.now();pend=0}
+ if(ready)buzzAt(x,y);
+}
+function up(){buzzHome();$('dot').style.opacity=0;if(drag&&drag.total<.2){const{x,y}=drag;press(Math.abs(x)>Math.abs(y)?x<0?'left':'right':y<0?'menu':'hint')}drag=null}
+const cancel=()=>{drag=null;$('dot').style.opacity=0};
+W.addEventListener('touchstart',e=>down(e,e.touches[0]),{passive:true});
+W.addEventListener('touchmove',e=>move2(e.touches[0]),{passive:true});
+W.addEventListener('touchend',up);
+W.addEventListener('touchcancel',()=>{buzzHome();cancel()});
+W.onpointerdown=e=>{if(e.pointerType=='mouse'){down(e,e);if(drag)W.setPointerCapture(e.pointerId)}};
+W.onpointermove=e=>{if(e.pointerType=='mouse')move2(e)};
+W.onpointerup=e=>{if(e.pointerType=='mouse')up()};
+$('ok').onclick=()=>press('ok');
+$('hap').firstChild.onchange=()=>press('ok');
+T.onclick=e=>{
+ const m=e.target.closest('[data-m]');if(m)return pick(+m.dataset.m);
+ const c=e.target.closest('.c');if(!c||mOpen)return;
+ const i=+c.dataset.i,k=+c.dataset.k;
+ if(held){act(i,k,true);return render()}
+ const n=spots().findIndex(s=>s[0]==i&&s[1]==k);
+ if(n<0)return;cur=n;act(i,k);render();
+};
+onkeydown=e=>{const k={ArrowLeft:'left',ArrowRight:'right',Escape:'menu',h:'hint',Enter:'ok'}[e.key];if(e.key=='ArrowUp')step(-1);if(e.key=='ArrowDown')step(1);if(k){e.preventDefault();press(k)}};
+try{g=JSON.parse(localStorage.getItem('cark'))}catch(e){}
+if(!g?.p)deal(1);
+setInterval(()=>{if(!mOpen&&g.moves&&!document.hidden&&g.p[2].length+g.p[3].length+g.p[4].length+g.p[5].length<52){g.sec++;clock()}},1000);
+/* 3. Nesil iPod Nano: Click Wheel çapı = ekran genişliğinin %76'sı */
+function fit(){
+ const box=$('box'), wheel=$('wheel'), app=document.querySelector('#app');
+ const sh=cf.shell;
+ const padX=24, padY=24;
+ const maxW=innerWidth-padX, maxH=innerHeight-padY;
+
+ if(!sh){
+  const l=innerWidth>innerHeight;
+  const s=Math.max(0.5,Math.min(
+   (l?maxW*0.56:maxW)/320,
+   (l?maxH:maxH*0.50)/240
+  ));
+  const sw=Math.round(320*s),shh=Math.round(240*s);
+  box.style.width=sw+'px';box.style.height=shh+'px';box.style.setProperty('--p',s+'px');
+  T.style.transform=`scale(${s})`;T.style.transformOrigin='0 0';
+  wheel.style.setProperty('--s',Math.max(120,Math.round(sw*0.76))+'px');
+  return;
+ }
+
+ // Gerçek fiziksel ölçüler (mm): [gövdeG, gövdeY, ekranG, çarkÇapı]
+ const SPECS={
+  1:[52.3, 69.8, 40.6, 30.8],   // iPod Nano 3. Nesil
+  2:[61.8, 103.5, 50.8, 41.0],  // iPod Classic (6./7. Nesil)
+  3:[50.8, 91.4, 33.9, 38.0]    // iPod Mini
+ };
+ const [dw,dh,scrW,whlD]=SPECS[sh]||SPECS[1];
+ const pxPerMm=Math.min(maxW/dw, maxH/dh);
+ const devW=Math.round(dw*pxPerMm);
+ const devH=Math.round(dh*pxPerMm);
+ const sw=Math.round(scrW*pxPerMm);
+ const s=sw/320;
+ const shh=Math.round(240*s);
+ const ws=Math.round(whlD*pxPerMm);
+
+ app.style.setProperty('--dev-w',devW+'px');
+ app.style.setProperty('--dev-h',devH+'px');
+ box.style.width=sw+'px';
+ box.style.height=shh+'px';
+ box.style.setProperty('--p',s+'px');
+ T.style.transform=`scale(${s})`;
+ T.style.transformOrigin='0 0';
+ wheel.style.setProperty('--s',ws+'px');
+}
+addEventListener('pointerdown',()=>{const first=!ac;audio();if(first)music()});
+document.addEventListener('touchmove',e=>{if(!e.target.closest('#wheel,#menu'))e.preventDefault()},{passive:false});
+document.addEventListener('visibilitychange',music);
+onresize=fit;g.draw=cf.draw;{const f=[[],[],[],[]];for(let i=2;i<6;i++)if(g.p[i].length)f[g.p[i][0].s]=g.p[i];f.forEach((p,s)=>g.p[5-s]=p)}apply();fit();render();
+</script>
+<script id="lcd">
+(()=>{
+/* R=2 => 640x480 keskin iPod Nano LCD çizim tamponu */
+const R=2,out=document.createElement('canvas'),cv=document.createElement('canvas');
+out.width=640;out.height=480;cv.width=320*R;cv.height=240*R;
+out.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;z-index:1001;image-rendering:pixelated';
+const box=document.getElementById('box');box.appendChild(out);
+const o=out.getContext('2d'),x=cv.getContext('2d'),cache={},$=i=>document.getElementById(i);
+x.imageSmoothingEnabled=false;
+
+function sprite(t,size,color){
+ const key=t+'|'+size+'|'+color;if(cache[key])return cache[key];
+ const c=document.createElement('canvas'),q=c.getContext('2d',{willReadFrequently:true});
+ const font=`700 ${Math.round(size*R)}px "Helvetica Neue",Helvetica,Arial,sans-serif`;
+ q.font=font;c.width=Math.ceil(q.measureText(t).width)+4;c.height=Math.ceil(size*R*1.35)+2;
+ q.font=font;q.textBaseline='middle';q.fillStyle=color;q.fillText(t,2,c.height/2);
+ const d=q.getImageData(0,0,c.width,c.height);
+ for(let i=3;i<d.data.length;i+=4)d.data[i]=d.data[i]>96?255:0;
+ q.putImageData(d,0,0);return cache[key]=c;
+}
+const text=(t,cx,cy,size,color,align=0)=>{
+ if(!t)return 0;
+ const s=sprite(t,size,color),w=s.width/R,h=s.height/R;
+ x.drawImage(s,Math.round((cx-w*align)*R)/R,Math.round((cy-h/2)*R)/R,w,h);
+ return w;
+};
+const colors=s=>(s.match(/rgba?\([^)]*\)/g)||[]).filter(c=>!/,\s*0\)$/.test(c));
+const base=(cs,d)=>colors(cs.backgroundColor)[0]||colors(cs.backgroundImage)[0]||d;
+const at=e=>{const m=new DOMMatrix(getComputedStyle(e).transform);return[Math.round(m.m41),Math.round(m.m42)]};
+function shape(px,py,w,h,fill,r=3){
+ x.fillStyle=fill;
+ x.fillRect(px+r,py,w-r*2,h);
+ x.fillRect(px,py+r,w,h-r*2);
+ if(r>=2){x.fillRect(px+1,py+1,w-2,h-2)}
+}
+function statusBar(){
+ const g=x.createLinearGradient(0,0,0,18);
+ g.addColorStop(0,'#5d6066');g.addColorStop(.48,'#2c2e33');g.addColorStop(.5,'#191a1e');g.addColorStop(1,'#24262b');
+ x.fillStyle=g;x.fillRect(0,0,320,18);
+ x.fillStyle='#0a0b0d';x.fillRect(0,18,320,1);
+}
+function card(e){
+ const cs=getComputedStyle(e),k=e.classList;let[px,py]=at(e);
+ if(k.contains('no'))px+=Math.round(Math.sin(performance.now()/25)*2);
+ if(k.contains('slot')){
+  x.fillStyle='rgba(255,255,255,.45)';
+  for(let i=3;i<37;i+=5){x.fillRect(px+i,py,3,1);x.fillRect(px+i,py+57,3,1)}
+  for(let i=3;i<55;i+=5){x.fillRect(px,py+i,1,3);x.fillRect(px+39,py+i,1,3)}
+  const n=+e.dataset.i;text(e.textContent.replace('\uFE0E',''),px+20,py+29,n>1&&n<6?24:16,'rgba(255,255,255,.55)',.5);
+ }else{
+  shape(px+1,py+1,40,58,'rgba(0,0,0,.38)');
+  if(k.contains('back')){
+   const c=colors(cs.backgroundImage);
+   shape(px,py,40,58,'#ffffff');
+   shape(px+2,py+2,36,54,c[0]||base(cs,'#5a32a8'),2);
+   x.fillStyle=c.find(v=>v!=c[0])||'rgba(255,255,255,.35)';
+   for(let j=4;j<54;j+=3)for(let i=4+(j/3%2)*1.5;i<36;i+=3)x.fillRect(px+i,py+j,1.5,1.5);
+  }else{
+   shape(px,py,40,58,base(cs,'#fffdf7'));
+   x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=.5;x.strokeRect(px+.5,py+.5,39,57);
+   const ink=cs.color,t=(e.firstChild?.textContent||'').trim(),f=parseFloat(cs.fontSize)||14;
+   const w=text(t,px+3,py+9,t.length>1?f-2:f,ink);
+   const b=e.querySelector('b');if(b)text(b.textContent.replace('\uFE0E',''),px+w+(t.length>1?1:3),py+9,14,ink);
+   e.querySelectorAll('u').forEach(u=>text(u.textContent.replace('\uFE0E',''),px+parseFloat(u.style.left)+7,py+parseFloat(u.style.top)+7,parseFloat(u.style.fontSize)||14,ink,.5));
+   const i=e.querySelector('i');if(i)text(i.textContent.replace('\uFE0E',''),px+20,py+37,30,ink,.5);
+  }
+ }
+ if(k.contains('cur')){x.strokeStyle='#ffc44d';x.lineWidth=2;x.strokeRect(px-1,py-1,42,60)}
+}
+const HAND=['....##......','...#oo#.....','...#oo#.....','...#oo#.....','...#oo###...','...#oo#oo##.','##.#oooooo#o','#o##ooooooo#','#oo#ooooooo#','.#oooooooo#.','..#ooooooo#.','...#oooooo#.','...########.'];
+function menu(){
+ const M=$('menu');
+ x.fillStyle='#f4f6f9';x.fillRect(0,0,320,240);
+ statusBar();
+ text('Çark Solitaire',8,9,11,'#ffffff');
+ for(const d of M.children){
+  const y=d.offsetTop-M.scrollTop+19,H=d.offsetHeight;if(y>240||y+H<18)continue;
+  const on=d.classList.contains('on'),c=on?'#ffffff':'#111318',b=d.querySelectorAll('b');
+  if(on){
+   const bg=x.createLinearGradient(0,y,0,y+H);bg.addColorStop(0,'#5fb0f2');bg.addColorStop(1,'#2c7bd4');
+   x.fillStyle=bg;x.fillRect(0,y,320,H);
+  }
+  if(b.length){text(b[0].textContent,10,y+H/2,11,c);text(b[1].textContent,310,y+H/2,11,c,1)}
+  else text(d.textContent,160,y+H/2,11,c,.5);
+ }
+}
+function draw(){
+ x.setTransform(R,0,0,R,0,0);
+ const table=$('table'),tc=getComputedStyle(table);
+ if($('menu').style.display=='block')return menu();
+ x.fillStyle=base(tc,'#27305c');x.fillRect(0,0,320,240);
+ statusBar();
+ text($('time').textContent,6,9,10,'#ffffff');
+ text($('mv').textContent,113,9,10,'#ffffff',.5);
+ text($('dk').textContent,207,9,10,'#ffffff',.5);
+ text($('mn').textContent,314,9,10,'#ffffff',1);
+ [...table.querySelectorAll('.c')].sort((a,b)=>(+a.style.zIndex||0)-(+b.style.zIndex||0)).forEach(card);
+ const h=$('hand');if(h.style.display!='none'){const[px,py]=at(h);HAND.forEach((r,j)=>[...r].forEach((p,i)=>{if(p!='.'){x.fillStyle=p=='#'?'#111111':'#ffffff';x.fillRect(px+i,py+j+2,1,1)}}))}
+ const info=$('info').textContent;
+ if(info){x.fillStyle='rgba(0,0,0,.55)';x.fillRect(70,221,180,15);text(info,160,229,10,'#ffffff',.5)}
+}
+let last=0;
+function loop(t){
+ requestAnimationFrame(loop);
+ const on=box.dataset.px=='1';
+ out.style.display=on?'block':'none';
+ if(on&&t-last>32){last=t;draw();o.imageSmoothingEnabled=false;o.drawImage(cv,0,0,640,480)}
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
